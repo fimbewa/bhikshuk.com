@@ -11,4 +11,4 @@ What it fixes by itself:
 
 Each fix has a cool-down so it never loops. Alerts go to the ntfy topic in `NTFY_TOPIC`.
 
-`docker-compose.yml` is what is deployed; `watchdog.sh` is the same script, readable (in the compose file every `$` is written `$$`).
+`docker-compose.yml` is what is deployed (paste its text, not a GitHub link: a link makes Docker Manager use the repo's root compose). It downloads `watchdog.sh` from a pinned commit; to change the script, commit it and update the hash.
