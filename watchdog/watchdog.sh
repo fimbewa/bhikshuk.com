@@ -4,7 +4,7 @@
 IP=189.72.156.241
 CADDY=qindiaglobal-web-1
 WATCH="qindiaglobal-web-1 qindiaglobal-app-1 bhikshuk-site-1"
-# site=container that serves it (- = only Caddy)
+# site=container that serves it (- = check and alert only, no automatic fix)
 SITES="qindiaglobal.com=qindiaglobal-app-1 www.qindiaglobal.com=qindiaglobal-app-1 bhikshuk.com=bhikshuk-site-1 www.bhikshuk.com=bhikshuk-site-1 myrightmyride.com=- www.myrightmyride.com=-"
 S=/tmp/wd; mkdir -p $S
 log() { echo "$(date -u '+%Y-%m-%d %H:%M UTC') $*"; }
@@ -49,11 +49,11 @@ while true; do
     fi
     n=$(( $(get f_$d) + 1 )); put "f_$d" $n; bad="$bad $d($code/$rc)"
     [ $n -eq 3 ] && alert "$d is not opening (code $code, curl $rc) for 3 min. Trying to fix."
-    [ $n -lt 4 ] && continue
+    [ $n -lt 4 ] || [ "$c" = - ] && continue
     case $rc in 35|51|58|60)  # certificate problem: ask Caddy to reload and renew, without restarting
       cool reload 1800 && { put t_reload $(now); docker exec $CADDY caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force >/dev/null 2>&1; alert "$d has a certificate problem. Reloaded the web server gently."; } ;;
     *) # the site's own container is stuck: restart only that one
-      if [ "$c" != - ] && [ $n -ge 5 ] && cool "app_$c" 1200; then put "t_app_$c" $(now); docker restart $c >/dev/null 2>&1; alert "$d down for $n min. Restarted $c."; fi ;;
+      if [ $n -ge 5 ] && cool "app_$c" 1200; then put "t_app_$c" $(now); docker restart $c >/dev/null 2>&1; alert "$d down for $n min. Restarted $c."; fi ;;
     esac
     [ $n -eq 30 ] && alert "$d still down after 30 min. Needs a person to look."
   done
